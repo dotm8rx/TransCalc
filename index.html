@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformer Weight Calculator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        form { max-width: 600px; }
+        label { display: block; margin-top: 10px; }
+        input { width: 100%; padding: 5px; }
+        button { margin-top: 20px; padding: 10px; }
+        #result { margin-top: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Transformer Weight Calculator</h1>
+    <p>This tool calculates the weight of copper and steel used in single-phase guitar tube amp transformers, inspired by Mercury Magnetics designs. It accounts for insulation thickness affecting mean turn length (MTL) and layer buildup in the copper calculation. All dimensions are in inches.</p>
+    
+    <form id="calcForm">
+        <h2>Copper Calculation Inputs</h2>
+        <label for="awg">Wire Gauge (AWG):</label>
+        <input type="number" id="awg" value="24" required>
+        
+        <label for="turns">Number of Windings (Turns):</label>
+        <input type="number" id="turns" value="5000" required>
+        
+        <label for="bobbin_length">Bobbin Length (inches):</label>
+        <input type="number" step="0.01" id="bobbin_length" value="2.0" required>
+        
+        <label for="bobbin_width">Bobbin Width (inches, used for turns per layer):</label>
+        <input type="number" step="0.01" id="bobbin_width" value="1.5" required>
+        
+        <label for="bobbin_height">Bobbin Height (inches):</label>
+        <input type="number" step="0.01" id="bobbin_height" value="1.0" required>
+        
+        <label for="insulation_thickness">Insulation Thickness (inches, e.g., Mylar tape; default 0):</label>
+        <input type="number" step="0.001" id="insulation_thickness" value="0.002">
+        
+        <h2>Steel Calculation Inputs (EI Lamination Core)</h2>
+        <p>These are for the core laminations. Window height approximates the bobbin winding space length.</p>
+        <label for="tongue_width">Tongue Width (inches, center leg width):</label>
+        <input type="number" step="0.01" id="tongue_width" value="1.0" required>
+        
+        <label for="stack_height">Stack Height (inches):</label>
+        <input type="number" step="0.01" id="stack_height" value="1.0" required>
+        
+        <label for="window_height">Window Height (inches):</label>
+        <input type="number" step="0.01" id="window_height" value="1.5" required>
+        
+        <label for="steel_density">Steel Density (g/cm³, default for silicon steel):</label>
+        <input type="number" step="0.01" id="steel_density" value="7.65">
+        
+        <button type="button" onclick="calculateWeights()">Calculate Weights</button>
+    </form>
+    
+    <div id="result"></div>
+    
+    <script>
+        function calculateWeights() {
+            // Get inputs
+            const awg = parseFloat(document.getElementById('awg').value);
+            const turns = parseFloat(document.getElementById('turns').value);
+            const bobbin_length_in = parseFloat(document.getElementById('bobbin_length').value);
+            const bobbin_width_in = parseFloat(document.getElementById('bobbin_width').value);
+            const bobbin_height_in = parseFloat(document.getElementById('bobbin_height').value);
+            const insulation_thickness_in = parseFloat(document.getElementById('insulation_thickness').value) || 0.0;
+            
+            const tongue_width_in = parseFloat(document.getElementById('tongue_width').value);
+            const stack_height_in = parseFloat(document.getElementById('stack_height').value);
+            const window_height_in = parseFloat(document.getElementById('window_height').value);
+            const steel_density_g_cm3 = parseFloat(document.getElementById('steel_density').value) || 7.65;
+            
+            // Copper calculation
+            const diameter_in = 0.005 * Math.pow(92, (36 - awg) / 39);
+            const area_sq_in = Math.PI * Math.pow(diameter_in / 2, 2);
+            
+            const base_mtl_in = 2 * (bobbin_length_in + bobbin_width_in) + Math.PI * bobbin_height_in;
+            
+            const turns_per_layer = bobbin_width_in / diameter_in;
+            const layers = Math.ceil(turns / turns_per_layer);
+            
+            const buildup_per_layer_in = diameter_in + insulation_thickness_in;
+            
+            const effective_mtl_in = base_mtl_in + (layers - 1) * Math.PI * buildup_per_layer_in;
+            
+            const total_length_in = effective_mtl_in * turns;
+            
+            const total_length_cm = total_length_in * 2.54;
+            const area_sq_cm = area_sq_in * 6.4516;
+            
+            const volume_cm3 = area_sq_cm * total_length_cm;
+            
+            const copper_density_g_cm3 = 8.96;
+            const copper_weight_g = volume_cm3 * copper_density_g_cm3;
+            
+            // Steel calculation for EI core
+            const volume_in3 = stack_height_in * (3 * Math.pow(tongue_width_in, 2) + 2 * tongue_width_in * window_height_in);
+            const steel_volume_cm3 = volume_in3 * 16.387;
+            const steel_weight_g = steel_volume_cm3 * steel_density_g_cm3;
+            
+            // Display results
+            document.getElementById('result').innerHTML = `
+                Copper Weight: ${copper_weight_g.toFixed(2)} grams<br>
+                Steel Weight: ${steel_weight_g.toFixed(2)} grams<br>
+                Total Weight: ${(copper_weight_g + steel_weight_g).toFixed(2)} grams
+            `;
+        }
+    </script>
+</body>
+</html>
